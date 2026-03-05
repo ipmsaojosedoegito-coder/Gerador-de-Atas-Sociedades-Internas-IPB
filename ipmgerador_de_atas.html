@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gerador de Atas Oficiais - IPB São José do Egito</title>
+    <style>
+        :root { --primary: #0d2137; --bg: #f4f4f9; }
+        body { font-family: 'Times New Roman', Times, serif; background-color: var(--bg); padding: 20px; color: #333; }
+        .container { max-width: 900px; margin: 0 auto; background: #fff; padding: 40px; border: 1px solid #ccc; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        header { text-align: center; border-bottom: 2px solid var(--primary); margin-bottom: 25px; padding-bottom: 10px; }
+        h2 { margin: 0; color: var(--primary); font-size: 22px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px; background: #fdfdfd; padding: 20px; border: 1px solid #eee; }
+        .full { grid-column: span 3; }
+        label { display: block; font-size: 11px; font-weight: bold; text-transform: uppercase; margin-bottom: 5px; color: var(--primary); }
+        input, textarea, select { width: 100%; padding: 10px; border: 1px solid #bbb; box-sizing: border-box; font-family: Arial, sans-serif; }
+        button { background: var(--primary); color: white; padding: 15px; border: none; width: 100%; cursor: pointer; font-weight: bold; font-size: 16px; margin-top: 10px; transition: 0.3s; }
+        button:hover { background: #163a5f; }
+        #resultado { display: none; margin-top: 30px; }
+        #ataFinal { text-align: justify; line-height: 1.8; font-size: 17px; border: 1px solid #000; padding: 40px; background: #fff; }
+        .assinaturas { margin-top: 50px; display: flex; justify-content: space-between; text-align: center; }
+        .linha { border-top: 1px solid #000; width: 280px; margin: 0 auto 5px auto; }
+        .copy-btn { background: #28a745; margin-top: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h2>IGREJA PRESBITERIANA DE SÃO JOSÉ DO EGITO</h2>
+        <p style="font-style: italic;">Secretaria de Sociedades Internas - Ata Administrativa</p>
+    </header>
+
+    <form id="ataForm">
+        <div class="form-grid">
+            <div class="form-group"><label>Ata Nº</label><input type="number" id="numAta" required></div>
+            <div class="form-group"><label>Sociedade</label>
+                <select id="orgao">
+                    <option value="UPH (União Presbiteriana de Homens)">UPH</option>
+                    <option value="SAF (Sociedade Auxiliadora Feminina)">SAF</option>
+                    <option value="Conselho">Conselho</option>
+                </select>
+            </div>
+            <div class="form-group"><label>Data</label><input type="date" id="data" required></div>
+            
+            <div class="form-group"><label>Hora Início</label><input type="time" id="horaInicio" required></div>
+            <div class="form-group"><label>Hora Término</label><input type="time" id="horaFim" required></div>
+            <div class="form-group"><label>Quórum (Membros)</label><input type="number" id="quorum" required></div>
+
+            <div class="form-group full"><label>Local da Reunião</label>
+            <input type="text" id="local" value="Congregação Presbiteriana Memorial, cito à Rua Carlos Antônio de Sousa, nº 1, Vila da Cohab (em frente à Academia da Cidade) - São José do Egito - PE"></div>
+        </div>
+
+        <div class="form-grid">
+            <div class="form-group"><label>Presidente</label><input type="text" id="pres" value="Sandro Francisco do Nascimento"></div>
+            <div class="form-group"><label>Vice-Presidente</label><input type="text" id="vice" value="Ozael Félix de Siqueira"></div>
+            <div class="form-group"><label>1º Secretário</label><input type="text" id="sec1" value="Adriano de Souza Pessôa"></div>
+            <div class="form-group"><label>2º Secretário</label><input type="text" id="sec2" value="Cristiano Martins da Silva"></div>
+            <div class="form-group"><label>Tesoureiro</label><input type="text" id="tes" value="Adriano de Souza Pessôa"></div>
+            <div class="form-group"><label>Conselheiro</label><input type="text" id="cons" value="Sandro Francisco do Nascimento"></div>
+        </div>
+
+        <label>Leitura Bíblica / Devocional</label>
+        <input type="text" id="biblia" placeholder="Ex: Atos 2.42-47" style="margin-bottom: 15px;">
+
+        <label>Lista de Unionistas/Membros Presentes</label>
+        <textarea id="presentes" rows="2" style="margin-bottom: 15px;"></textarea>
+
+        <label>Ordem do Dia (Pautas e Deliberações)</label>
+        <textarea id="pauta" rows="6" placeholder="Descreva as decisões usando 'Aprova-se', 'Decide-se'..." style="margin-bottom: 15px;"></textarea>
+
+        <button type="button" onclick="gerarAta()">GERAR ATA REVISADA</button>
+    </form>
+
+    <div id="resultado">
+        <div id="ataFinal"></div>
+        <button class="copy-btn" onclick="copiar()">COPIAR TEXTO FORMATADO</button>
+    </div>
+</div>
+
+<script>
+    function numParaExtenso(n) {
+        const u = ['zero', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove'];
+        const d1 = ['dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+        const d2 = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta'];
+        n = parseInt(n);
+        if (n < 10) return u[n];
+        if (n < 20) return d1[n-10];
+        if (n < 60) return d2[Math.floor(n/10)] + (n%10 > 0 ? " e " + u[n%10] : "");
+        return n.toString();
+    }
+
+    function dataParaExtenso(dataStr) {
+        const meses = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+        const d = new Date(dataStr + "T12:00:00");
+        return `${numParaExtenso(d.getDate())} de ${meses[d.getMonth()]} de dois mil e vinte e seis`;
+    }
+
+    function horaParaExtenso(hStr) {
+        if(!hStr) return "";
+        const [h, m] = hStr.split(':');
+        return `${numParaExtenso(h)} horas e ${numParaExtenso(m)} minutos`;
+    }
+
+    function gerarAta() {
+        const d = {
+            num: numParaExtenso(document.getElementById('numAta').value).toUpperCase(),
+            orgao: document.getElementById('orgao').value,
+            dataExt: dataParaExtenso(document.getElementById('data').value),
+            inicio: horaParaExtenso(document.getElementById('horaInicio').value),
+            fim: horaParaExtenso(document.getElementById('horaFim').value),
+            local: document.getElementById('local').value,
+            pres: document.getElementById('pres').value,
+            vice: document.getElementById('vice').value,
+            sec1: document.getElementById('sec1').value,
+            sec2: document.getElementById('sec2').value,
+            tes: document.getElementById('tes').value,
+            cons: document.getElementById('cons').value,
+            presentes: document.getElementById('presentes').value,
+            biblia: document.getElementById('biblia').value,
+            pauta: document.getElementById('pauta').value,
+            quorum: numParaExtenso(document.getElementById('quorum').value)
+        };
+
+        const texto = `<strong>ATA NÚMERO ${d.num} DO(A) ${d.orgao.toUpperCase()}.</strong> Ao(s) ${d.dataExt}, às ${d.inicio}, reúne-se ordinariamente o(a) ${d.orgao} da Igreja Presbiteriana de São José do Egito, em caráter de reunião administrativa, nas dependências da ${d.local}, nesta cidade. A reunião é presidida pelo senhor ${d.pres}. Além do presidente, registram-se as presenças dos seguintes membros da Diretoria: o Vice-presidente, ${d.vice}; o primeiro Secretário, ${d.sec1}; o segundo Secretário, ${d.sec2}; o Tesoureiro, ${d.tes} e o Conselheiro, ${d.cons}. Conta-se, outrossim, com a presença dos unionistas ${d.presentes}.<br><br>
+
+        Após a constatação de quórum, com ${d.quorum} membros presentes, iniciam-se os trabalhos com o exercício devocional, que consta da leitura das Sagradas Escrituras no livro de ${d.biblia}, seguida de exposição feita pelo presidente. Após a explanação, eleva-se uma oração ao Senhor. Ato contínuo, passa-se à Ordem do Dia com a seguinte pauta: ${d.pauta}.<br><br>
+
+        Nada mais havendo a tratar, o senhor presidente dá por encerrada a sessão às ${d.fim}. E para constar, eu, ${d.sec1}, na qualidade de primeiro Secretário, lavro, dato e assino a presente ata que, após lida e achada conforme por todos os presentes, é assinada por mim e pelo senhor presidente.<br><br>
+
+        São José do Egito - PE, ${d.dataExt}.<br><br>
+
+        <div class="assinaturas">
+            <div><div class="linha"></div>${d.sec1}<br>Primeiro Secretário</div>
+            <div><div class="linha"></div>${d.pres}<br>Presidente</div>
+        </div>`;
+
+        document.getElementById('ataFinal').innerHTML = texto;
+        document.getElementById('resultado').style.display = 'block';
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function copiar() {
+        const el = document.getElementById('ataFinal');
+        const range = document.createRange();
+        range.selectNode(el);
+        window.getSelection().removeAllRanges();
+        window.getSelection().addRange(range);
+        document.execCommand('copy');
+        alert("Ata copiada com sucesso!");
+    }
+</script>
+</body>
+</html>
